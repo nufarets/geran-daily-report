@@ -233,6 +233,24 @@ test("accepts a chronicle headed with yesterday's date when published today in M
   assert.equal(findAndMergeChronicle([post, fullChronicle], options)?.text, fullChronicle.text);
 });
 
+test("accepts a chronicle headed with the report date and prefers a chronicle with both dates", () => {
+  const options = { startDate: "2026-12-25", endDate: "2026-12-26" };
+  const post = {
+    channel: "geranium_chronicles",
+    datetime: "2026-12-26T04:10:00Z",
+    text: "Хроника ударов по территории Украины 26 декабря 2026 года.\n26 декабря 2026 года.\n• 06:15 Архивная запись.",
+  };
+  const fullChronicle = {
+    ...post,
+    datetime: "2026-12-26T05:00:00Z",
+    text: post.text.replace("26 декабря 2026 года.", "25 декабря 2026 – 26 декабря 2026 года."),
+  };
+
+  assert.equal(findAndMergeChronicle([post], options)?.text, post.text);
+  assert.equal(findAndMergeChronicle([post, fullChronicle], options)?.text, fullChronicle.text);
+  assert.equal(findAndMergeChronicle([{ ...post, datetime: "2026-12-27T04:10:00Z" }], options), null);
+});
+
 test("waits for a structurally incomplete split part but accepts a complete single post", () => {
   const title = "Хроника ударов по территории Украины 17 августа 2026 – 18 августа 2026 года.";
   const completeSinglePost = {

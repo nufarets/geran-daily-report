@@ -407,13 +407,15 @@ function chronicleTitleMatchesWithExtraDayDigit(text, startDate, endDate) {
   });
 }
 
-function matchesPreviousDayChronicle(message, startDate, endDate) {
+function matchesSingleDateChronicle(message, startDate, endDate) {
   if (Date.parse(endDate) - Date.parse(startDate) !== 86_400_000) return false;
   if (dateKeyForMessage(message) !== endDate) return false;
 
   const title = messageText(message).trim().split(/\r?\n/u, 1)[0];
   const match = /^хроника\s+ударов(?:\s+по\s+территории\s+украины)?\s+(\d{1,2}\s+[а-яё]+\s+\d{4})(?:\s+года?)?\.?$/iu.exec(title);
-  return match !== null && parseRussianDateHeading(`${match[1]} года`) === startDate;
+  if (!match) return false;
+  const titleDate = parseRussianDateHeading(`${match[1]} года`);
+  return titleDate === startDate || titleDate === endDate;
 }
 
 function looksLikeTimedChronicle(text) {
@@ -486,7 +488,7 @@ export function inspectChronicle(
       chronicleTitleMatchesWithExtraDayDigit(messageText(message), startDate, endDate));
   }
   if (anchorIndex < 0) {
-    anchorIndex = sorted.findIndex((message) => matchesPreviousDayChronicle(message, startDate, endDate));
+    anchorIndex = sorted.findIndex((message) => matchesSingleDateChronicle(message, startDate, endDate));
   }
   if (anchorIndex < 0) return { chronicle: null, reason: "no-matching-post" };
 
